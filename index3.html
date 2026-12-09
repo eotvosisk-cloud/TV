@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Iskolai diavetítés (Google Diák)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    background: #000;
+    overflow: hidden;
+    cursor: none;
+  }
+  #frame {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+    border: 0;
+    background: #000;
+  }
+  #msg {
+    position: absolute; left: 0; right: 0; top: 40%;
+    padding: 0 60px;
+    text-align: center;
+    color: #999;
+    font: 32px/1.5 Arial, Helvetica, sans-serif;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<iframe id="frame" allowfullscreen="true" webkitallowfullscreen="true" mozallowfullscreen="true"></iframe>
+<div id="msg"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===================== BEÁLLÍTÁSOK ===================== */
+  var CONFIG = {
+    // A Google Diák címe. Kétféle cím jó, a program átalakítja:
+    //  - a megosztási link: https://docs.google.com/presentation/d/AZONOSÍTÓ/edit?usp=sharing
+    //    (a megosztásnál „Bárki, aki rendelkezik a linkkel: Megtekintő” legyen)
+    //  - a közzétett link: https://docs.google.com/presentation/d/e/2PACX-.../pub
+    slidesUrl: 'https://docs.google.com/presentation/d/1WF86AO17HRgRaNFotTuEeZ4EahyqE20LSGMjpUICcv4/edit?usp=sharing',
+
+    seconds: 10,        // ennyi másodpercig látszik egy dia
+    reloadMinutes: 60   // ilyen gyakran tölti újra az oldalt (elakadás, memória ellen)
+  };
+  /* ======================================================== */
+
+  var frame = document.getElementById('frame');
+  var msgEl = document.getElementById('msg');
+
+  function showMessage(text) {
+    frame.style.display = 'none';
+    msgEl.innerHTML = text;
+    msgEl.style.display = 'block';
+  }
+
+  // A megadott címből felépíti a lejátszható (embed) címet.
+  function buildEmbedUrl(url) {
+    var params = '/embed?start=true&loop=true&rm=minimal&delayms=' +
+                 (CONFIG.seconds * 1000);
+    url = url || '';
+    // 1) közzétett cím: /presentation/d/e/2PACX-.../pub
+    var pub = /(https:\/\/docs\.google\.com\/presentation\/d\/e\/[^\/?#"' ]+)/.exec(url);
+    if (pub) { return pub[1] + params; }
+    // 2) megosztási / szerkesztési cím: /presentation/d/AZONOSÍTÓ/edit
+    var share = /https:\/\/docs\.google\.com\/presentation\/d\/([A-Za-z0-9_-]+)/.exec(url);
+    if (share) { return 'https://docs.google.com/presentation/d/' + share[1] + params; }
+    return '';
+  }
+
+  var embedUrl = buildEmbedUrl(CONFIG.slidesUrl);
+
+  if (!embedUrl) {
+    showMessage('Nincs beállítva a Google Diák cím.<br>' +
+      '<span style="font-size:22px;color:#777">Töltsd ki a slidesUrl sort az index3.html tetején ' +
+      '(a „Közzététel a weben” menüből kapott címmel).</span>');
+  } else {
+    frame.src = embedUrl;
+  }
+
+  /* ---------- óránkénti újratöltés ---------- */
+  // Csak akkor tölt újra, ha ez az oldal elérhető; így nem jelenik meg böngészőhiba.
+  function safeReload() {
+    var xhr = new XMLHttpRequest();
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) { return; }
+      if (xhr.status === 200) {
+        location.reload();
+      } else {
+        setTimeout(safeReload, 60 * 1000);
+      }
+    };
+    try {
+      xhr.open('GET', location.pathname + '?r=' + new Date().getTime(), true);
+      xhr.send();
+    } catch (e) {
+      setTimeout(safeReload, 60 * 1000);
+    }
+  }
+
+  setTimeout(safeReload, CONFIG.reloadMinutes * 60 * 1000);
+})();
+</script>
+</body>
+</html>
